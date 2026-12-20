@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DealMind — AI Sales Intelligence Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-logo">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <rect width="28" height="28" rx="8" fill="#2563EB"/>
+            <path d="M8 15.5C8 11.91 10.91 9 14.5 9H20V14.5C20 18.09 17.09 21 13.5 21H8V15.5Z" stroke="#FFFFFF" stroke-width="2.2"/>
+            <circle cx="14.5" cy="14.5" r="2.2" fill="#38BDF8"/>
+          </svg>
+          <div>
+            <span class="brand-name">DealMind</span>
+            <span class="brand-sub">Sales Intelligence</span>
+          </div>
+        </div>
+        <button type="button" class="sidebar-close" id="sidebar-close" aria-label="Close menu">&times;</button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Main navigation">
+        <button type="button" class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">&#9638;</span>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" class="nav-item" data-view="customers">
+          <span class="nav-icon">&#9787;</span>
+          <span>Customers</span>
+        </button>
+        <button type="button" class="nav-item" data-view="deals">
+          <span class="nav-icon">&#9733;</span>
+          <span>Deals</span>
+        </button>
+        <button type="button" class="nav-item" data-view="assistant">
+          <span class="nav-icon">&#10022;</span>
+          <span>AI Sales Assistant</span>
+        </button>
+        <button type="button" class="nav-item" data-view="intelligence">
+          <span class="nav-icon">&#9672;</span>
+          <span>Customer Intelligence</span>
+        </button>
+        <button type="button" class="nav-item" data-view="memory">
+          <span class="nav-icon">&#9673;</span>
+          <span>Hindsight Memory</span>
+        </button>
+        <button type="button" class="nav-item" data-view="followups">
+          <span class="nav-icon">&#9993;</span>
+          <span>Follow-ups</span>
+        </button>
+        <button type="button" class="nav-item" data-view="settings">
+          <span class="nav-icon">&#9881;</span>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-card" id="sidebar-user-card">
+          <div class="user-avatar" id="user-avatar">DM</div>
+          <div class="user-meta">
+            <strong id="user-name">Loading...</strong>
+            <span id="user-role">Sales Rep</span>
+          </div>
+        </div>
+        <button type="button" class="nav-item nav-logout" id="logout-btn">
+          <span class="nav-icon">&#8618;</span>
+          <span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open menu">&#9776;</button>
+          <div>
+            <h1 id="page-title">Dashboard</h1>
+            <p id="page-subtitle">Real-time pipeline metrics and Hindsight customer memory</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="status-pill" id="pill-hindsight" title="Hindsight Memory Status">Hindsight: Checking...</span>
+          <span class="status-pill" id="pill-groq" title="Groq LLM Status">Groq: Checking...</span>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <!-- 1. DASHBOARD VIEW -->
+        <section id="view-dashboard" class="view active">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">Total Customers</span>
+              <strong class="kpi-value" id="kpi-customers">0</strong>
+              <span class="kpi-foot" id="kpi-retained">0 Hindsight memories</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Active Deals</span>
+              <strong class="kpi-value" id="kpi-active-deals">0</strong>
+              <span class="kpi-foot">Open pipeline opportunities</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Won Deals</span>
+              <strong class="kpi-value text-success" id="kpi-won-deals">0</strong>
+              <span class="kpi-foot" id="kpi-won-value">₹0 closed revenue</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Lost Deals</span>
+              <strong class="kpi-value text-danger" id="kpi-lost-deals">0</strong>
+              <span class="kpi-foot" id="kpi-win-rate">0% win rate</span>
+            </div>
+            <div class="kpi-card kpi-highlight">
+              <span class="kpi-label">Total Pipeline Value</span>
+              <strong class="kpi-value" id="kpi-pipeline-value">₹0</strong>
+              <span class="kpi-foot" id="kpi-weighted-value">Weighted: ₹0</span>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Pipeline Value by Stage</h3>
+                <span class="badge badge-blue">Live SQLite Metrics</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="pipelineStageChart"></canvas>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>Deal Distribution</h3>
+                <span class="badge badge-slate">All Stages</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="dealDistributionChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="two-col-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Recent Customer Interactions</h3>
+                <button type="button" class="btn btn-ghost btn-sm" data-goto="customers">View Customers</button>
+              </div>
+              <div id="dashboard-interactions" class="activity-list"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>Upcoming Follow-ups</h3>
+                <button type="button" class="btn btn-ghost btn-sm" data-goto="followups">Manage Follow-ups</button>
+              </div>
+              <div id="dashboard-followups" class="activity-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. CUSTOMERS VIEW -->
+        <section id="view-customers" class="view">
+          <div class="toolbar">
+            <div class="toolbar-filters">
+              <input type="search" id="customer-search" class="input-search" placeholder="Search customers by name, company, email..." />
+              <select id="customer-status-filter" class="input-select">
+                <option value="">All Statuses</option>
+                <option value="New Lead">New Lead</option>
+                <option value="Contacted">Contacted</option>
+                <option value="Qualified">Qualified</option>
+                <option value="Proposal">Proposal</option>
+                <option value="Negotiation">Negotiation</option>
+                <option value="Won">Won</option>
+                <option value="Lost">Lost</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-add-customer">+ Add Customer</button>
+          </div>
+
+          <div class="card table-card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th>Company</th>
+                    <th>Budget</th>
+                    <th>Status</th>
+                    <th>Hindsight Bank</th>
+                    <th>Interactions</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="customers-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. DEALS VIEW -->
+        <section id="view-deals" class="view">
+          <div class="toolbar">
+            <div class="toolbar-filters">
+              <select id="deal-stage-filter" class="input-select">
+                <option value="">All Deal Stages</option>
+                <option value="New Lead">New Lead</option>
+                <option value="Contacted">Contacted</option>
+                <option value="Qualified">Qualified</option>
+                <option value="Proposal">Proposal</option>
+                <option value="Negotiation">Negotiation</option>
+                <option value="Won">Won</option>
+                <option value="Lost">Lost</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-add-deal">+ Add Deal</button>
+          </div>
+
+          <div class="card table-card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Deal Title</th>
+                    <th>Customer</th>
+                    <th>Value</th>
+                    <th>Stage</th>
+                    <th>Probability</th>
+                    <th>Expected Close</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="deals-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. AI SALES ASSISTANT VIEW -->
+        <section id="view-assistant" class="view">
+          <div class="assistant-layout">
+            <aside class="card assistant-sidebar">
+              <div class="card-header">
+                <h3>Memory Scope</h3>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-new-chat">New Chat</button>
+              </div>
+              <div class="form-group">
+                <label for="chat-customer-select">Target Customer (Isolation)</label>
+                <select id="chat-customer-select" class="input-select">
+                  <option value="">Auto-detect from question / Portfolio</option>
+                </select>
+                <small class="help-text">Selecting a customer isolates Hindsight recall strictly to their memory bank.</small>
+              </div>
+
+              <label class="checkbox-row">
+                <input type="checkbox" id="chat-retain-toggle" />
+                <span>Retain my message in Hindsight</span>
+              </label>
+
+              <div class="quick-prompts">
+                <span class="section-label">Sample Questions</span>
+                <button type="button" class="prompt-chip" data-prompt="What do you remember about Rahul, and what should I discuss next?">What do you remember about Rahul?</button>
+                <button type="button" class="prompt-chip" data-prompt="What is Rahul's budget and preferred plan?">What is this customer's budget?</button>
+                <button type="button" class="prompt-chip" data-prompt="What objections has Rahul raised so far?">What objections were raised?</button>
+                <button type="button" class="prompt-chip" data-prompt="What should I discuss in the next meeting with Rahul?">Next meeting agenda?</button>
+                <button type="button" class="prompt-chip" data-prompt="Which customers currently need follow-up?">Which customers need follow-up?</button>
+              </div>
+            </aside>
+
+            <div class="card chat-main">
+              <div class="chat-header">
+                <div>
+                  <h3>DealMind AI Sales Assistant</h3>
+                  <span class="chat-session-label">Session: <code id="chat-session-id"></code></span>
+                </div>
+                <span class="badge badge-blue">Groq + Hindsight Recall</span>
+              </div>
+
+              <div id="chat-messages" class="chat-messages">
+                <div class="chat-empty">
+                  <h4>Ask DealMind about any customer</h4>
+                  <p>Every response checks Hindsight long-term memory and structured SQLite CRM records before generating advice with Groq.</p>
+                </div>
+              </div>
+
+              <form id="chat-form" class="chat-input-bar">
+                <input type="text" id="chat-input" placeholder="Ask e.g. 'What do you remember about Rahul, and what should I discuss next?'" required />
+                <button type="submit" class="btn btn-primary" id="chat-send-btn">Send</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. CUSTOMER INTELLIGENCE VIEW -->
+        <section id="view-intelligence" class="view">
+          <div class="toolbar">
+            <div class="toolbar-filters">
+              <select id="intel-customer-select" class="input-select select-lg"></select>
+              <button type="button" class="btn btn-primary" id="btn-generate-intel">Generate AI Intelligence</button>
+            </div>
+          </div>
+
+          <div id="intel-container">
+            <div class="card empty-state-card">
+              <h3>Select a customer and click "Generate AI Intelligence"</h3>
+              <p>DealMind recalls memories from the customer's isolated Hindsight bank, combines them with deal records, and synthesizes buying signals, objections, and next steps via Groq.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. HINDSIGHT MEMORY DEMONSTRATION VIEW -->
+        <section id="view-memory" class="view">
+          <div class="kpi-grid four-cols">
+            <div class="kpi-card">
+              <span class="kpi-label">Hindsight Endpoint</span>
+              <strong class="kpi-value-sm" id="mem-endpoint">Not checked</strong>
+              <span class="kpi-foot" id="mem-config-state">Checking...</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Isolated Customer Banks</span>
+              <strong class="kpi-value" id="mem-banks-count">0</strong>
+              <span class="kpi-foot">1 dedicated bank per customer</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Successful Retain Calls</span>
+              <strong class="kpi-value text-success" id="mem-retain-count">0</strong>
+              <span class="kpi-foot">Real Hindsight retain operations</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Successful Recall Calls</span>
+              <strong class="kpi-value text-primary" id="mem-recall-count">0</strong>
+              <span class="kpi-foot">Real Hindsight recall operations</span>
+            </div>
+          </div>
+
+          <!-- Interactive 5-Step Demo Flow -->
+          <div class="card demo-card">
+            <div class="card-header">
+              <div>
+                <h3>Interactive 5-Step Hindsight Memory Demonstration</h3>
+                <p class="muted-text">Prove real long-term memory across fresh chat sessions using Hindsight <code>retain</code> &amp; <code>recall</code>.</p>
+              </div>
+              <span class="badge badge-blue">Live SDK Workflow</span>
+            </div>
+
+            <div class="demo-grid">
+              <div class="demo-step-box">
+                <div class="step-badge">Step 1 &amp; 2: Retain Interaction</div>
+                <div class="form-group">
+                  <label for="demo-customer-select">Customer (Memory Bank)</label>
+                  <select id="demo-customer-select" class="input-select"></select>
+                </div>
+                <div class="quick-demo-presets">
+                  <span class="section-label">Rahul Demo Presets:</span>
+                  <button type="button" class="btn btn-ghost btn-xs demo-preset" data-text="My budget is ₹50,000. I am interested in the premium plan.">Interaction 1 (Budget)</button>
+                  <button type="button" class="btn btn-ghost btn-xs demo-preset" data-text="I like the features, but the pricing is too high.">Interaction 2 (Objection)</button>
+                  <button type="button" class="btn btn-ghost btn-xs demo-preset" data-text="I need a discount and want to discuss next week.">Interaction 3 (Discount)</button>
+                </div>
+                <div class="form-group">
+                  <label for="demo-retain-input">Customer Interaction</label>
+                  <textarea id="demo-retain-input" rows="3" placeholder="Enter customer statement to retain in Hindsight..."></textarea>
+                </div>
+                <button type="button" class="btn btn-primary" id="btn-demo-retain">Save via Hindsight Retain</button>
+                <div id="demo-retain-result" class="demo-status-box hidden"></div>
+              </div>
+
+              <div class="demo-step-box">
+                <div class="step-badge">Step 3, 4 &amp; 5: Fresh Chat Recall</div>
+                <p class="help-text">Start a brand-new chat session (zero prior chat messages) and query DealMind to prove facts are recalled from Hindsight.</p>
+                <div class="demo-actions-row">
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-demo-fresh-session">Step 3: Start New Chat Session</button>
+                  <code id="demo-fresh-session-label">Not started</code>
+                </div>
+                <div class="form-group">
+                  <label for="demo-ask-input">Step 4: Ask AI About Previous Interactions</label>
+                  <input type="text" id="demo-ask-input" value="What do you remember about Rahul, and what should I discuss next?" />
+                </div>
+                <button type="button" class="btn btn-primary" id="btn-demo-ask">Step 5: Recall &amp; Generate Response</button>
+                <div id="demo-ask-result" class="demo-answer-box hidden"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bank Inspector + Live Activity Log -->
+          <div class="two-col-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Customer Memory Bank Inspector</h3>
+                <div class="inline-controls">
+                  <select id="inspector-customer-select" class="input-select input-sm"></select>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-inspect-bank">Refresh</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-sync-bank">Sync Pending</button>
+                </div>
+              </div>
+              <div class="inline-controls mb-12">
+                <input type="text" id="direct-recall-query" placeholder="Test direct Hindsight recall query..." />
+                <button type="button" class="btn btn-primary btn-sm" id="btn-direct-recall">Recall</button>
+              </div>
+              <div id="inspector-bank-info" class="bank-meta-bar"></div>
+              <div id="inspector-memories-list" class="activity-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Real Hindsight Activity Log</h3>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-memory-log">Refresh</button>
+              </div>
+              <div id="memory-activity-list" class="activity-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. FOLLOW-UPS VIEW -->
+        <section id="view-followups" class="view">
+          <div class="two-col-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>AI Follow-up Message Generator</h3>
+                <span class="badge badge-blue">Uses Hindsight Recall</span>
+              </div>
+              <div class="form-group">
+                <label for="fu-customer-select">Customer</label>
+                <select id="fu-customer-select" class="input-select"></select>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="fu-tone">Tone</label>
+                  <select id="fu-tone" class="input-select">
+                    <option>Consultative &amp; Professional</option>
+                    <option>Warm &amp; Executive</option>
+                    <option>Direct &amp; Action-Oriented</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="fu-due-date">Follow-up Due Date</label>
+                  <input type="date" id="fu-due-date" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="fu-goal">Primary Goal</label>
+                <input type="text" id="fu-goal" value="Address pricing objections and schedule next week's meeting" />
+              </div>
+              <div class="form-group">
+                <label for="fu-extra">Extra Instructions (Optional)</label>
+                <input type="text" id="fu-extra" placeholder="e.g. Mention 10% annual billing discount option" />
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-generate-followup">Generate Personalized Follow-up</button>
+
+              <hr class="divider" />
+
+              <div class="form-group">
+                <label for="fu-subject">Email Subject (Editable)</label>
+                <input type="text" id="fu-subject" placeholder="Generated subject will appear here..." />
+              </div>
+              <div class="form-group">
+                <label for="fu-body">Email Message (Editable)</label>
+                <textarea id="fu-body" rows="8" placeholder="Generated personalized message will appear here..."></textarea>
+              </div>
+              <div class="inline-controls">
+                <button type="button" class="btn btn-secondary" id="btn-copy-followup">Copy Message</button>
+                <button type="button" class="btn btn-primary" id="btn-save-followup">Save &amp; Schedule Follow-up</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Scheduled &amp; Sent Follow-ups</h3>
+              </div>
+              <div id="followups-list" class="activity-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. SETTINGS VIEW -->
+        <section id="view-settings" class="view">
+          <div class="two-col-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>API &amp; Memory Integrations</h3>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <strong>Hindsight by Vectorize</strong>
+                  <p id="set-hs-details" class="muted-text">Checking configuration...</p>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-test-hindsight">Test Hindsight</button>
+              </div>
+              <div id="set-hs-result" class="demo-status-box hidden"></div>
+
+              <hr class="divider" />
+
+              <div class="setting-row">
+                <div>
+                  <strong>Groq LLM API</strong>
+                  <p id="set-groq-details" class="muted-text">Checking configuration...</p>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-test-groq">Test Groq</button>
+              </div>
+              <div id="set-groq-result" class="demo-status-box hidden"></div>
+
+              <hr class="divider" />
+
+              <div class="info-callout">
+                <strong>Environment Variables (.env)</strong>
+                <p>For security, API keys are loaded strictly from server-side environment variables (<code>GROQ_API_KEY</code>, <code>HINDSIGHT_API_KEY</code>, <code>HINDSIGHT_BASE_URL</code>, <code>SECRET_KEY</code>) and never exposed to the browser.</p>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Workspace &amp; Sample Data</h3>
+              </div>
+              <div class="profile-summary" id="settings-profile"></div>
+              <hr class="divider" />
+              <p class="muted-text">Need sample customers (including Rahul – ABC Technologies) if your account started empty?</p>
+              <button type="button" class="btn btn-primary" id="btn-seed-demo">Load Sample Customer Dataset</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Customer Add/Edit Modal -->
+  <div id="modal-customer" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-customer-title">Add Customer</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-customer">&times;</button>
+      </div>
+      <form id="customer-form">
+        <input type="hidden" id="cust-id" />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cust-name">Customer Name *</label>
+            <input type="text" id="cust-name" required placeholder="Rahul Sharma" />
+          </div>
+          <div class="form-group">
+            <label for="cust-company">Company</label>
+            <input type="text" id="cust-company" placeholder="ABC Technologies" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cust-email">Email</label>
+            <input type="email" id="cust-email" placeholder="rahul@abctech.in" />
+          </div>
+          <div class="form-group">
+            <label for="cust-phone">Phone</label>
+            <input type="text" id="cust-phone" placeholder="+91 98765 43210" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cust-budget">Budget (₹)</label>
+            <input type="number" id="cust-budget" min="0" step="100" value="0" />
+          </div>
+          <div class="form-group">
+            <label for="cust-status">Deal Status</label>
+            <select id="cust-status" class="input-select">
+              <option>New Lead</option>
+              <option>Contacted</option>
+              <option>Qualified</option>
+              <option>Proposal</option>
+              <option>Negotiation</option>
+              <option>Won</option>
+              <option>Lost</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="cust-requirements">Requirements</label>
+          <textarea id="cust-requirements" rows="3" placeholder="Interested in premium software plan..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-customer">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="cust-save-btn">Save Customer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Customer Profile & Interaction Modal -->
+  <div id="modal-customer-profile" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="profile-name">Customer Profile</h3>
+          <span id="profile-meta" class="muted-text"></span>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-customer-profile">&times;</button>
+      </div>
+      <div id="profile-details-grid" class="profile-kv-grid"></div>
+
+      <div class="profile-interaction-box">
+        <h4>Log New Interaction (Auto-Retained in Hindsight)</h4>
+        <form id="profile-interaction-form">
+          <input type="hidden" id="profile-customer-id" />
+          <div class="form-row">
+            <div class="form-group">
+              <label for="ix-channel">Channel</label>
+              <select id="ix-channel" class="input-select">
+                <option>Discovery Call</option>
+                <option>Product Demo</option>
+                <option>Follow-up Call</option>
+                <option>Meeting</option>
+                <option>Email</option>
+                <option>Chat</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="ix-summary">Interaction Summary</label>
+            <textarea id="ix-summary" rows="2" required placeholder="e.g. Customer liked features but requested a 10% discount..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm" id="ix-submit-btn">Save &amp; Retain Memory</button>
+        </form>
+      </div>
+
+      <h4 class="mt-16">Interaction History</h4>
+      <div id="profile-interactions-list" class="activity-list"></div>
+    </div>
+  </div>
+
+  <!-- Deal Add/Edit Modal -->
+  <div id="modal-deal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-deal-title">Add Deal</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-deal">&times;</button>
+      </div>
+      <form id="deal-form">
+        <input type="hidden" id="deal-id" />
+        <div class="form-group">
+          <label for="deal-title">Deal Title *</label>
+          <input type="text" id="deal-title" required placeholder="ABC Technologies – Premium Annual License" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="deal-customer">Customer *</label>
+            <select id="deal-customer" class="input-select" required></select>
+          </div>
+          <div class="form-group">
+            <label for="deal-value">Deal Value (₹)</label>
+            <input type="number" id="deal-value" min="0" step="100" value="50000" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="deal-stage">Stage</label>
+            <select id="deal-stage" class="input-select">
+              <option>New Lead</option>
+              <option>Contacted</option>
+              <option>Qualified</option>
+              <option>Proposal</option>
+              <option>Negotiation</option>
+              <option>Won</option>
+              <option>Lost</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="deal-probability">Probability (%)</label>
+            <input type="number" id="deal-probability" min="0" max="100" value="50" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="deal-close-date">Expected Closing Date</label>
+          <input type="date" id="deal-close-date" />
+        </div>
+        <div class="form-group">
+          <label for="deal-notes">Notes</label>
+          <textarea id="deal-notes" rows="3" placeholder="Key decision criteria, discount terms..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-deal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="deal-save-btn">Save Deal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
